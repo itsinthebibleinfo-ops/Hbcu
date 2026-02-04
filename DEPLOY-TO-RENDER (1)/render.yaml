@@ -1,0 +1,124 @@
+# Render Blueprint for HBCU Enrollment Platform
+# Place this file in your repo root as: render.yaml
+
+services:
+  # Main API Server
+  - type: web
+    name: hbcu-api
+    runtime: node
+    region: oregon
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    
+    envVars:
+      - key: NODE_ENV
+        value: production
+      
+      - key: PORT
+        value: 3000
+      
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hbcu-db
+          property: connectionString
+      
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: hbcu-redis
+          property: connectionString
+      
+      # These must be added manually in Render dashboard
+      - key: JWT_PRIVATE_KEY
+        sync: false
+      
+      - key: JWT_PUBLIC_KEY
+        sync: false
+      
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      
+      - key: KMS_KEY_ID
+        sync: false
+      
+      - key: S3_QUARANTINE_BUCKET
+        value: hbcu-enrollment-quarantine
+      
+      - key: S3_PROTECTED_BUCKET
+        value: hbcu-enrollment-protected
+      
+      - key: CORS_ORIGINS
+        value: https://hbcu-enrollment.com,https://app.hbcu-enrollment.com
+
+  # PostgreSQL Database
+  - type: pserv
+    name: hbcu-db
+    runtime: postgres
+    region: oregon
+    plan: starter
+    databaseName: hbcu_enrollment
+    databaseUser: hbcu_admin
+    
+    # Initial schema setup (runs once)
+    initCommand: |
+      psql $DATABASE_URL < database-schema.sql
+
+  # Redis Cache
+  - type: redis
+    name: hbcu-redis
+    region: oregon
+    plan: starter
+    maxmemoryPolicy: allkeys-lru
+
+  # Background Worker (Document Processing, Virus Scanning)
+  - type: worker
+    name: hbcu-worker
+    runtime: node
+    region: oregon
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: node dist/worker.js
+    autoDeploy: true
+    
+    envVars:
+      - key: NODE_ENV
+        value: production
+      
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hbcu-db
+          property: connectionString
+      
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: hbcu-redis
+          property: connectionString
+      
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      
+      - key: S3_QUARANTINE_BUCKET
+        value: hbcu-enrollment-quarantine
+      
+      - key: S3_PROTECTED_BUCKET
+        value: hbcu-enrollment-protected
+
+# Optional: Cron jobs
+# - type: cron
+#   name: hbcu-cleanup-job
+#   schedule: "0 2 * * *"  # Daily at 2 AM
+#   buildCommand: npm ci && npm run build
+#   startCommand: node dist/jobs/cleanup.js

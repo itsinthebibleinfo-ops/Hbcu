@@ -1,0 +1,40 @@
+# Railway Deployment Configuration
+# This file is optional - Railway auto-detects most settings
+
+# nixpacks configuration for Railway
+[phases.setup]
+providers = ["node"]
+
+[phases.install]
+cmds = ["npm ci"]
+
+[phases.build]
+cmds = ["npm run build"]
+
+[start]
+cmd = "npm start"
+
+[healthcheck]
+path = "/health"
+interval = 30
+timeout = 10
+retries = 3
+
+# Environment variables to set in Railway dashboard:
+# 
+# Automatic (provided by Railway):
+# - DATABASE_URL (from PostgreSQL plugin)
+# - REDIS_URL (from Redis plugin)
+# 
+# Manual (add in Railway dashboard):
+# - NODE_ENV=production
+# - PORT=3000
+# - JWT_PRIVATE_KEY=<your-key>
+# - JWT_PUBLIC_KEY=<your-key>
+# - ANTHROPIC_API_KEY=<your-key>
+# - AWS_ACCESS_KEY_ID=<your-key>
+# - AWS_SECRET_ACCESS_KEY=<your-key>
+# - KMS_KEY_ID=<your-key-id>
+# - S3_QUARANTINE_BUCKET=hbcu-enrollment-quarantine
+# - S3_PROTECTED_BUCKET=hbcu-enrollment-protected
+# - CORS_ORIGINS=https://hbcu-enrollment.com
